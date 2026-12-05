@@ -19,3 +19,4 @@ jobs:
     secrets:
       PR_AGENT_API_BASE: ${{ secrets.PR_AGENT_API_BASE }}
       PR_AGENT_API_KEY: ${{ secrets.PR_AGENT_API_KEY }}
+      PR_AGENT_CA_CERT: ${{ secrets.PR_AGENT_CA_CERT }}

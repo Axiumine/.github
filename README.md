@@ -17,12 +17,16 @@ private repositories alike. A repository can override one with its own.
 
 - Variable `PR_AGENT_ENABLED`: `true` to switch reviews on. Anything else skips the job.
 - Variable `PR_AGENT_MODEL`: model name with the `openai/` prefix, for example `openai/<model>`.
-- Variable `PR_AGENT_MAX_TOKENS` (optional, default `32768`): context window of the served model.
+- Variable `PR_AGENT_MAX_TOKENS` (optional, default `24000`): tokens sent to the model. Keep it well below
+  the context window of the served model, so that the answer fits too.
 - Variable `PR_AGENT_PUBLISH` (optional, default `true`): `false` for a dry run that posts nothing.
 - Secret `PR_AGENT_API_BASE`: base URL of the model API, ending in `/v1`.
 - Secret `PR_AGENT_API_KEY`: its bearer token.
+- Secret `PR_AGENT_CA_CERT` (optional): PEM of the private CA that signed the model API's certificate.
 
 Keep addresses in the secret, never in a file: these repositories are public.
+
+A repository that calls the workflow passes the three secrets by name, as the template does.
 
 ### What runs
 

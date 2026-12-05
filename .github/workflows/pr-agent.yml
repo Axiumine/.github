@@ -13,6 +13,9 @@ on:
       PR_AGENT_API_KEY:
         description: Bearer token of that endpoint
         required: false
+      PR_AGENT_CA_CERT:
+        description: PEM of the private CA that signed the endpoint's certificate, if there is one
+        required: false
 
 permissions: {}
 
@@ -40,6 +43,15 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      # Public roots plus the optional private one. The model call reads this file
+      # through SSL_CERT_FILE; GitHub API calls keep their own bundle.
+      - name: Trust the model endpoint's CA
+        env:
+          CA_PEM: ${{ secrets.PR_AGENT_CA_CERT }}
+        run: |
+          cp /etc/ssl/certs/ca-certificates.crt "$GITHUB_WORKSPACE/pr-agent-trust.crt"
+          printf '\n%s\n' "$CA_PEM" >> "$GITHUB_WORKSPACE/pr-agent-trust.crt"
+
       - name: PR-Agent
         # pragent/pr-agent:0.51.0-github_action
         uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
@@ -50,7 +62,9 @@ jobs:
           config.model: ${{ vars.PR_AGENT_MODEL }}
           # No fallback: a failed request must not go to another provider.
           config.fallback_models: '[]'
-          config.custom_model_max_tokens: ${{ vars.PR_AGENT_MAX_TOKENS || '32768' }}
+          # Input budget: keep it below the served context window, so the answer fits too.
+          config.custom_model_max_tokens: ${{ vars.PR_AGENT_MAX_TOKENS || '24000' }}
+          SSL_CERT_FILE: /github/workspace/pr-agent-trust.crt
           config.ai_timeout: '600'
           config.publish_output: ${{ vars.PR_AGENT_PUBLISH || 'true' }}
           github_action_config.auto_describe: 'false'
