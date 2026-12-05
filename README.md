@@ -12,7 +12,8 @@ To add it to a repository, copy [`workflow-templates/pr-agent.yml`](workflow-tem
 
 ### Settings
 
-Organization settings reach public repositories only on the Free plan. A private repository needs its own.
+Set them once on the organization (visibility "All repositories"): on the Team plan they reach public and
+private repositories alike. A repository can override one with its own.
 
 - Variable `PR_AGENT_ENABLED`: `true` to switch reviews on. Anything else skips the job.
 - Variable `PR_AGENT_MODEL`: model name with the `openai/` prefix, for example `openai/<model>`.
