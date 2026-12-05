@@ -1,0 +1,22 @@
+name: PR-Agent
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, review_requested]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  pr-agent:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    # Pin to a commit SHA of Axiumine/.github.
+    uses: Axiumine/.github/.github/workflows/pr-agent.yml@main
+    secrets:
+      PR_AGENT_API_BASE: ${{ secrets.PR_AGENT_API_BASE }}
+      PR_AGENT_API_KEY: ${{ secrets.PR_AGENT_API_KEY }}
+      PR_AGENT_CA_CERT: ${{ secrets.PR_AGENT_CA_CERT }}

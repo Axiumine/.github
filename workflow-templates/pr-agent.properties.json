@@ -1,0 +1,6 @@
+{
+  "name": "PR-Agent review",
+  "description": "AI pull request review on Axiumine's own runners with a self-hosted model",
+  "iconName": "octicon code-review",
+  "categories": ["Code review"]
+}
