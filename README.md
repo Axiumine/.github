@@ -1,2 +1,31 @@
-# .github
-Shared configuration and reusable workflows for Axiumine repositories
+# Axiumine shared configuration
+
+## AI pull request review (PR-Agent)
+
+[`.github/workflows/pr-agent.yml`](.github/workflows/pr-agent.yml) is a reusable workflow that runs the
+open-source [PR-Agent](https://github.com/The-PR-Agent/pr-agent) on self-hosted runners labelled
+`pr-agent`, against a self-hosted model behind an OpenAI-compatible API. It does not use GitHub-hosted
+runners or any paid model API.
+
+To add it to a repository, copy [`workflow-templates/pr-agent.yml`](workflow-templates/pr-agent.yml) to
+`.github/workflows/pr-agent.yml`, or pick "PR-Agent review" under *Actions → New workflow*.
+
+### Settings
+
+Organization settings reach public repositories only on the Free plan. A private repository needs its own.
+
+- Variable `PR_AGENT_ENABLED`: `true` to switch reviews on. Anything else skips the job.
+- Variable `PR_AGENT_MODEL`: model name with the `openai/` prefix, for example `openai/<model>`.
+- Variable `PR_AGENT_MAX_TOKENS` (optional, default `32768`): context window of the served model.
+- Variable `PR_AGENT_PUBLISH` (optional, default `true`): `false` for a dry run that posts nothing.
+- Secret `PR_AGENT_API_BASE`: base URL of the model API, ending in `/v1`.
+- Secret `PR_AGENT_API_KEY`: its bearer token.
+
+Keep addresses in the secret, never in a file: these repositories are public.
+
+### What runs
+
+- A review when a person opens, reopens or marks ready a pull request from a branch of the same repository.
+- Commands in a pull request comment (`/review`, `/describe`, `/ask <question>`), from owners, members and
+  collaborators only. This is also how a pull request from a fork gets reviewed.
+- Nothing for bots (Dependabot included), drafts, or strangers' comments.

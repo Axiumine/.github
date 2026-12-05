@@ -1,0 +1,59 @@
+name: PR-Agent (reusable)
+
+# AI pull request review with the open-source PR-Agent (https://github.com/The-PR-Agent/pr-agent),
+# on Axiumine's own runners (label `pr-agent`), against a self-hosted OpenAI-compatible model.
+# No checkout: PR-Agent reads the pull request through the GitHub API and never runs its code.
+
+on:
+  workflow_call:
+    secrets:
+      PR_AGENT_API_BASE:
+        description: Base URL of the OpenAI-compatible endpoint, ending in /v1
+        required: false
+      PR_AGENT_API_KEY:
+        description: Bearer token of that endpoint
+        required: false
+
+permissions: {}
+
+jobs:
+  pr-agent:
+    name: Review
+    # Off unless the variable PR_AGENT_ENABLED is "true".
+    # Automatic runs: same-repository, non-draft pull requests opened by people.
+    # Commands (/review, /ask ...): owners, members and collaborators only, so this
+    # is also how a pull request from a fork gets reviewed.
+    if: >-
+      vars.PR_AGENT_ENABLED == 'true' &&
+      github.event.sender.type != 'Bot' &&
+      ((github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.draft == false) ||
+       (github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        startsWith(github.event.comment.body, '/') &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
+    runs-on: [self-hosted, Linux, X64, pr-agent]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: PR-Agent
+        # pragent/pr-agent:0.51.0-github_action
+        uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI.KEY: ${{ secrets.PR_AGENT_API_KEY }}
+          OPENAI.API_BASE: ${{ secrets.PR_AGENT_API_BASE }}
+          config.model: ${{ vars.PR_AGENT_MODEL }}
+          # No fallback: a failed request must not go to another provider.
+          config.fallback_models: '[]'
+          config.custom_model_max_tokens: ${{ vars.PR_AGENT_MAX_TOKENS || '32768' }}
+          config.ai_timeout: '600'
+          config.publish_output: ${{ vars.PR_AGENT_PUBLISH || 'true' }}
+          github_action_config.auto_describe: 'false'
+          github_action_config.auto_review: 'true'
+          github_action_config.auto_improve: 'false'
+          github_action_config.pr_actions: '["opened","reopened","ready_for_review","review_requested"]'
